@@ -31,11 +31,41 @@ def register_view(request):
     if request.method == 'POST':
         form = UserCreationForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-            messages.success(request, f"Welcome to AgriSense, {user.username}! Your farm management workspace is ready.")
-            return redirect('dashboard')
+            try:
+                user = form.save()
+                login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                messages.success(request, f"Welcome to AgriSense, {user.username}! Your farm management workspace is ready.")
+                return redirect('dashboard')
+            except Exception as e:
+                messages.error(request, f"Account creation failed: {e}")
+                return render(request, 'pages/register.html', {'form': form})
         else:
+            # Fallback for direct username & password submission
+            username = request.POST.get('username', '').strip()
+            password = request.POST.get('password', '').strip()
+            password_confirm = request.POST.get('password2', request.POST.get('password_confirm', '')).strip()
+
+            if username and password:
+                if password_confirm and password != password_confirm:
+                    messages.error(request, "Passwords do not match. Please re-enter your password.")
+                    return render(request, 'pages/register.html', {'form': form, 'username': username})
+
+                from django.contrib.auth.models import User
+                if User.objects.filter(username=username).exists():
+                    messages.error(request, f"Username '{username}' is already taken. Please choose another.")
+                    return render(request, 'pages/register.html', {'form': form, 'username': username})
+
+                try:
+                    user = User.objects.create_user(username=username, email=request.POST.get('email', ''))
+                    user.set_password(password)
+                    user.save()
+                    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                    messages.success(request, f"Welcome to AgriSense, {user.username}! Your farm management workspace is ready.")
+                    return redirect('dashboard')
+                except Exception as e:
+                    messages.error(request, f"Account creation failed: {e}")
+                    return render(request, 'pages/register.html', {'form': form, 'username': username})
+
             messages.error(request, "Please resolve the errors below to complete registration.")
     else:
         form = UserCreationForm()
@@ -48,22 +78,38 @@ def ulogin(request):
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
-        user = authenticate(request, username=username, password=password)
-        if user is not None:
-            login(request, user)
-            messages.success(request, f"Welcome back, {user.username}!")
-            next_url = request.GET.get('next') or request.POST.get('next') or 'dashboard'
-            return redirect(next_url)
-        else:
-            messages.error(request, "Invalid username or password. Please verify your credentials.")
-            return render(request, 'pages/sign-in.html', {'username': username, 'error': "Invalid credentials"})
+
+        if not username or not password:
+            messages.error(request, "Please enter both username and password.")
+            return render(request, 'pages/sign-in.html', {'username': username, 'error': "Both username and password are required."})
+
+        try:
+            user = authenticate(request, username=username, password=password)
+            if user is not None:
+                if user.is_active:
+                    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                    messages.success(request, f"Welcome back, {user.username}!")
+                    next_url = request.GET.get('next') or request.POST.get('next')
+                    if next_url and next_url.startswith('/') and not next_url.startswith('//'):
+                        return redirect(next_url)
+                    return redirect('dashboard')
+                else:
+                    messages.error(request, "This account is inactive. Please contact support.")
+                    return render(request, 'pages/sign-in.html', {'username': username, 'error': "Account is inactive."})
+            else:
+                messages.error(request, "Invalid username or password. Please verify your credentials.")
+                return render(request, 'pages/sign-in.html', {'username': username, 'error': "Invalid username or password."})
+        except Exception as e:
+            messages.error(request, "An unexpected error occurred during sign-in. Please try again.")
+            return render(request, 'pages/sign-in.html', {'username': username, 'error': "Authentication service error. Please try again."})
+
     return render(request, 'pages/sign-in.html')
 
 
 def logout_view(request):
     logout(request)
     messages.info(request, "You have been logged out successfully.")
-    return redirect('ulogin')
+    return redirect('login')
 
 
 @login_required

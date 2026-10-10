@@ -274,34 +274,39 @@
             <div class="collapse navbar-collapse" id="navbarMain">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link" href="/"><i class="fa-solid fa-house"></i> Home</a>
+                        <a class="nav-link" href="{% url 'index' %}"><i class="fa-solid fa-house"></i> Home</a>
+                    </li>
+                    {% if user.is_authenticated or request.user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'dashboard' %}"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/dashboard"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                        <a class="nav-link" href="{% url 'display_inventory' %}"><i class="fa-solid fa-boxes-stacked"></i> Inventory</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/display_inventory"><i class="fa-solid fa-boxes-stacked"></i>
-                            Inventory</a>
+                        <a class="nav-link" href="{% url 'add_inventory' %}"><i class="fa-solid fa-plus-circle"></i> Add Stock</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/add_inventory"><i class="fa-solid fa-plus-circle"></i> Add Stock</a>
+                        <a class="nav-link" href="{% url 'chat_with_ai' %}"><i class="fa-solid fa-calculator"></i> AI Advisor</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/chat_with_ai"><i class="fa-solid fa-calculator"></i> AI Advisor</a>
+                        <a class="nav-link" href="{% url 'gemini' %}"><i class="fa-solid fa-brain"></i> RAG Doc AI</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/gemini"><i class="fa-solid fa-brain"></i> RAG Doc AI</a>
+                        <a class="nav-link" href="{% url 'weather_forecasting' %}"><i class="fa-solid fa-cloud-sun-rain"></i> Weather</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/weather"><i class="fa-solid fa-cloud-sun-rain"></i> Weather</a>
+                        <a class="nav-link" href="{% url 'product_list' %}"><i class="fa-solid fa-store"></i> Marketplace</a>
                     </li>
+                    {% else %}
                     <li class="nav-item">
-                        <a class="nav-link" href="/products"><i class="fa-solid fa-store"></i> Marketplace</a>
+                        <a class="nav-link" href="{% url 'weather_forecasting' %}"><i class="fa-solid fa-cloud-sun-rain"></i> Weather</a>
                     </li>
+                    {% endif %}
                 </ul>
                 <div class="d-flex align-items-center gap-2">
-                    {% if request.user.is_authenticated %}
-                    <a href="/generate_pdf" class="btn btn-sm btn-outline-secondary" title="Export Inventory PDF">
+                    {% if user.is_authenticated or request.user.is_authenticated %}
+                    <a href="{% url 'generate_pdf' %}" class="btn btn-sm btn-outline-secondary" title="Export Inventory PDF">
                         <i class="fa-solid fa-file-pdf text-danger"></i> Export PDF
                     </a>
                     <div class="dropdown">
@@ -311,22 +316,22 @@
                             <span class="fw-bold">{{ request.user.username|title }}</span>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li><a class="dropdown-item" href="/dashboard"><i
+                            <li><a class="dropdown-item" href="{% url 'dashboard' %}"><i
                                         class="fa-solid fa-gauge-high me-2 text-muted"></i> Dashboard</a></li>
-                            <li><a class="dropdown-item" href="/display_inventory"><i
+                            <li><a class="dropdown-item" href="{% url 'display_inventory' %}"><i
                                         class="fa-solid fa-boxes-stacked me-2 text-muted"></i> My Stock</a></li>
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
-                            <li><a class="dropdown-item text-danger" href="/logout"><i
-                                        class="fa-solid fa-arrow-right-from-bracket me-2"></i> Log Out</a></li>
+                            <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i
+                                        class="fa-solid fa-arrow-right-from-bracket me-2"></i> Sign Out</a></li>
                         </ul>
                     </div>
                     {% else %}
-                    <a href="/login" class="btn btn-sm btn-outline-secondary">
+                    <a href="{% url 'login' %}" class="btn btn-sm btn-outline-secondary">
                         <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
                     </a>
-                    <a href="/register" class="btn btn-sm btn-kisan">
+                    <a href="{% url 'register' %}" class="btn btn-sm btn-kisan">
                         <i class="fa-solid fa-user-plus"></i> Register
                     </a>
                     {% endif %}

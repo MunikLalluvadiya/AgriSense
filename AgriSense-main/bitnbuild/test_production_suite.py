@@ -110,15 +110,71 @@ def run_tests():
     weather_html = r_weather.content.decode('utf-8')
     assert 'Agro-Meteorological Forecast' in weather_html
     assert 'Pune' in weather_html
+    # 11. Agro-meteorology forecast view functional with OpenWeatherMap data
     print(" [PASS] 11. Agro-meteorology forecast view functional with OpenWeatherMap data.")
+
+    # 12. Navbar Conditional Visibility Test (Anonymous User)
+    anon_client = Client()
+    resp_anon = anon_client.get('/')
+    assert resp_anon.status_code == 200
+    html_anon = resp_anon.content.decode('utf-8')
+    assert "Sign In" in html_anon, "Anonymous user should see 'Sign In'"
+    assert "Register" in html_anon, "Anonymous user should see 'Register'"
+    assert "Weather" in html_anon, "Anonymous user should see public preview 'Weather'"
+    assert "Add Stock" not in html_anon, "Anonymous user must NOT see SaaS internal 'Add Stock'"
+    assert "RAG Doc AI" not in html_anon, "Anonymous user must NOT see SaaS internal 'RAG Doc AI'"
+    assert "Sign Out" not in html_anon, "Anonymous user must NOT see 'Sign Out'"
+    print(" [PASS] 12. Navbar conditional visibility verified: Anonymous user only sees Home, Weather, Sign In, Register.")
+
+    # 13. Navbar Visibility Test (Authenticated User)
+    resp_auth = client.get('/')
+    assert resp_auth.status_code == 200
+    html_auth = resp_auth.content.decode('utf-8')
+    assert "Dashboard" in html_auth, "Authenticated user should see 'Dashboard'"
+    assert "Inventory" in html_auth, "Authenticated user should see 'Inventory'"
+    assert "Add Stock" in html_auth, "Authenticated user should see 'Add Stock'"
+    assert "AI Advisor" in html_auth, "Authenticated user should see 'AI Advisor'"
+    assert "RAG Doc AI" in html_auth, "Authenticated user should see 'RAG Doc AI'"
+    assert "Marketplace" in html_auth, "Authenticated user should see 'Marketplace'"
+    assert "Sign Out" in html_auth, "Authenticated user should see 'Sign Out'"
+    print(" [PASS] 13. Navbar SaaS items verified for authenticated farmer.")
+
+    # 14. Auth Routes Slash-Resiliency & CSRF verification
+    for auth_path in ['/login', '/login/', '/register', '/register/']:
+        r_auth = anon_client.get(auth_path)
+        assert r_auth.status_code == 200, f"Expected 200 for {auth_path}, got {r_auth.status_code}"
+        assert 'csrfmiddlewaretoken' in r_auth.content.decode('utf-8'), f"Missing CSRF token in {auth_path}"
+    print(" [PASS] 14. Auth endpoints (/login, /login/, /register, /register/) resolve with 200 OK & CSRF protection.")
+
+    # 15. Sign-in Form Submission Validation
+    r_bad_login = anon_client.post('/login', {'username': 'nonexistent_user', 'password': 'wrongpassword'}, follow=True)
+    assert r_bad_login.status_code == 200, "Bad login should return 200 with error flash, not 500"
+    assert "Invalid username or password" in r_bad_login.content.decode('utf-8')
+    print(" [PASS] 15. Sign-in cleanly rejects invalid credentials without 500 exception.")
+
+    # 16. Registration Direct Form Handling & Auto-Login
+    test_new_user = "farmer_auto_reg"
+    test_new_pass = "AutoRegPass2026!"
+    User.objects.filter(username=test_new_user).delete()
+    reg_client = Client()
+    r_reg = reg_client.post('/register', {'username': test_new_user, 'password': test_new_pass, 'password2': test_new_pass}, follow=True)
+    assert r_reg.status_code == 200
+    assert User.objects.filter(username=test_new_user).exists(), "User should be created in database"
+    created_u = User.objects.get(username=test_new_user)
+    assert created_u.check_password(test_new_pass), "Password must be correctly hashed with set_password"
+    # Verify auto-logged in by checking dashboard access
+    r_reg_dash = reg_client.get('/dashboard')
+    assert r_reg_dash.status_code == 200, "New user should be auto-logged in to dashboard"
+    created_u.delete()
+    print(" [PASS] 16. Registration form creates hashed user, saves safely, and auto-logs in to dashboard.")
 
     # Cleanup test data
     p.delete()
     user_test.delete()
-    print(" [PASS] 12. Test cleanup completed.")
+    print(" [PASS] 17. Test cleanup completed.")
 
     print("\n" + "=" * 60)
-    print("ALL 12 PRODUCTION TESTS PASSED WITH ZERO ERRORS!")
+    print("ALL 17 PRODUCTION & AUTH VERIFICATION TESTS PASSED WITH ZERO ERRORS!")
     print("=" * 60)
 
 if __name__ == '__main__':
