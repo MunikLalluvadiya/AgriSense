@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Seed Quality & Germination{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-light mb-1"><i class="fa-solid fa-seedling text-success me-2"></i> Seed Variety & Germination</h2>
+            <p class="text-secondary mb-0">Certified breeder seeds, germination vigor, and treat-with-fungicide records.</p>
+        </div>
+        <a href="/dashboard" class="btn btn-sm btn-kisan-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="glass-card p-4">
+                <h5 class="text-light mb-3"><i class="fa-solid fa-certificate text-warning me-2"></i> Certified Foundation Seed Stock</h5>
+                <ul class="list-group list-group-flush bg-transparent">
+                    <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between">
+                        <span>Pusa Basmati 1121</span>
+                        <span class="badge bg-success">98% Germination</span>
+                    </li>
+                    <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between">
+                        <span>Wheat HD-3086</span>
+                        <span class="badge bg-success">95% Germination</span>
+                    </li>
+                    <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between">
+                        <span>Hybrid Maize NK-6240</span>
+                        <span class="badge bg-info">92% Germination</span>
+                    </li>
+                    <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between">
+                        <span>Soybean JS-335</span>
+                        <span class="badge bg-warning text-dark">88% Germination</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="glass-card p-4">
+                <h5 class="text-light mb-3"><i class="fa-solid fa-shield-virus text-info me-2"></i> Pre-Sowing Seed Treatment</h5>
+                <div class="p-3 rounded mb-3" style="background: rgba(15, 23, 42, 0.6); border: 1px solid #334155;">
+                    <div class="fw-bold text-light">Bio-Fungicide (Trichoderma viride)</div>
+                    <div class="text-secondary small">Apply 4-5 gm per kg seed to prevent damping-off & root rot.</div>
+                </div>
+                <div class="p-3 rounded" style="background: rgba(15, 23, 42, 0.6); border: 1px solid #334155;">
+                    <div class="fw-bold text-light">Nitrogen Fixation (Rhizobium Culture)</div>
+                    <div class="text-secondary small">Essential for pulse varieties to inoculate atmospheric nitrogen nodules.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Command Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="mb-1 fw-bold" style="color: #0f172a;">
+                <i class="fa-solid fa-gauge-high text-success me-2"></i> Agricultural Command Center
+            </h2>
+            <p class="text-muted mb-0">Overview of your private farm stock, expiration alerts, inventory valuation, and agronomy intelligence.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/add_inventory" class="btn btn-kisan">
+                <i class="fa-solid fa-plus-circle"></i> Add Stock
+            </a>
+            <a href="/generate_pdf" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-file-pdf text-danger"></i> PDF Export
+            </a>
+            <a href="/chat_with_ai" class="btn btn-kisan-outline">
+                <i class="fa-solid fa-calculator"></i> AI Crop Plan
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="glass-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Total Stock Items</span>
+                    <span class="p-2 rounded-circle bg-success bg-opacity-10 text-success"><i class="fa-solid fa-boxes-stacked"></i></span>
+                </div>
+                <h3 class="mb-0 fw-bold" style="color: #0f172a;">{{ total_products }} Items</h3>
+                <span class="badge-kisan mt-2 d-inline-block"><i class="fa-solid fa-check me-1"></i> Active Private Inventory</span>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="glass-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Inventory Valuation</span>
+                    <span class="p-2 rounded-circle text-primary" style="background-color: #f0f9ff;"><i class="fa-solid fa-indian-rupee-sign"></i></span>
+                </div>
+                <h3 class="mb-0 fw-bold" style="color: #0f172a;">₹{{ total_valuation|floatformat:2 }}</h3>
+                <span class="badge bg-light text-primary border mt-2 d-inline-block"><i class="fa-solid fa-vault me-1"></i> Total Asset Value</span>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="glass-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Low Stock Warnings</span>
+                    <span class="p-2 rounded-circle text-warning" style="background-color: #fffbeb;"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                </div>
+                <h3 class="mb-0 fw-bold {% if low_stock_count > 0 %}text-warning{% else %}text-success{% endif %}">
+                    {{ low_stock_count }} Batches
+                </h3>
+                <span class="badge-amber mt-2 d-inline-block"><i class="fa-solid fa-arrow-down me-1"></i> &le; 5 Units Remaining</span>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="glass-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Expiring Within 30 Days</span>
+                    <span class="p-2 rounded-circle text-danger" style="background-color: #fff1f2;"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                </div>
+                <h3 class="mb-0 fw-bold {% if expiring_soon_count > 0 or expired_count > 0 %}text-danger{% else %}text-success{% endif %}">
+                    {{ expiring_soon_count }} Items
+                </h3>
+                <span class="badge-rose mt-2 d-inline-block"><i class="fa-solid fa-calendar-xmark me-1"></i> {{ expired_count }} Expired</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Alerts Banner if issues detected -->
+    {% if low_stock_items or expiring_soon_items or expired_items %}
+    <div class="row g-3 mb-4">
+        {% if expired_items %}
+        <div class="col-12">
+            <div class="alert alert-danger border-0 p-3 rounded-3 shadow-sm d-flex align-items-center justify-content-between flex-wrap gap-2" style="background-color: #fff1f2; color: #9f1239;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation fa-lg"></i>
+                    <div>
+                        <strong>Expired Produce Alert:</strong> {{ expired_count }} batch(es) past expiration: 
+                        {% for item in expired_items %}
+                            <span class="badge bg-danger ms-1">{{ item.name }} ({{ item.date_expiration }})</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <a href="/display_inventory" class="btn btn-sm btn-danger">Review Stock</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if low_stock_items %}
+        <div class="col-12">
+            <div class="alert alert-warning border-0 p-3 rounded-3 shadow-sm d-flex align-items-center justify-content-between flex-wrap gap-2" style="background-color: #fffbeb; color: #92400e;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation fa-lg"></i>
+                    <div>
+                        <strong>Critical Low Stock Warning:</strong> Reorder recommended for 
+                        {% for item in low_stock_items %}
+                            <span class="badge bg-warning text-dark ms-1">{{ item.name }}: {{ item.quantity_remaining }} left</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <a href="/add_inventory" class="btn btn-sm btn-warning">Restock Item</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Inventory & Actions Row -->
+    <div class="row g-4 mb-4">
+        <!-- Recent Stock Items -->
+        <div class="col-lg-8">
+            <div class="glass-card h-100">
+                <div class="glass-card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold" style="color: #0f172a;"><i class="fa-solid fa-boxes-stacked text-success me-2"></i> Recent Farm Stock Items</h5>
+                    <a href="/display_inventory" class="btn btn-sm btn-outline-secondary">View All Stock</a>
+                </div>
+                <div class="p-0 table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Item Name</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Remaining</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in recent_products %}
+                            <tr>
+                                <td class="ps-4 fw-bold" style="color: #0f172a;">
+                                    {% if item.image %}
+                                    <img src="{{ item.image.url }}" alt="{{ item.name }}" class="rounded me-2" style="width: 34px; height: 34px; object-fit: cover;">
+                                    {% else %}
+                                    <span class="p-2 rounded bg-light border me-2"><i class="fa-solid fa-seedling text-success"></i></span>
+                                    {% endif %}
+                                    {{ item.name }}
+                                </td>
+                                <td><span class="badge bg-light text-dark border">{{ item.category.name|default:"General" }}</span></td>
+                                <td class="fw-semibold">₹{{ item.price }}</td>
+                                <td>
+                                    <span class="fw-bold {% if item.quantity_remaining > 5 %}text-success{% elif item.quantity_remaining > 0 %}text-warning{% else %}text-danger{% endif %}">
+                                        {{ item.quantity_remaining }} / {{ item.quantity_total }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if item.quantity_remaining <= 0 %}
+                                        <span class="badge-rose">Depleted</span>
+                                    {% elif item.quantity_remaining <= 5 %}
+                                        <span class="badge-amber">Low Stock</span>
+                                    {% else %}
+                                        <span class="badge-kisan">In Stock</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i class="fa-solid fa-inbox fa-2x mb-2 d-block"></i>
+                                    No products registered yet. <a href="/add_inventory" class="text-success fw-bold">Add your first stock item</a>.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Distribution & Fast Links -->
+        <div class="col-lg-4">
+            <div class="glass-card p-4 h-100 d-flex flex-column">
+                <h5 class="mb-3 fw-bold" style="color: #0f172a;"><i class="fa-solid fa-layer-group text-primary me-2"></i> Category Breakdown</h5>
+                {% if categories_breakdown %}
+                <ul class="list-group list-group-flush mb-4 flex-grow-1">
+                    {% for cat in categories_breakdown %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-bottom">
+                        <span class="text-secondary fw-semibold">{{ cat.name }}</span>
+                        <span class="badge bg-light text-dark border">{{ cat.count }} items</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted small flex-grow-1">No categories assigned to your active inventory.</p>
+                {% endif %}
+
+                <div class="pt-3 border-top">
+                    <h6 class="text-muted small fw-bold text-uppercase mb-2">Fast Directives</h6>
+                    <div class="d-grid gap-2">
+                        <a href="/weather" class="btn btn-sm btn-outline-secondary text-start">
+                            <i class="fa-solid fa-cloud-sun text-primary me-2"></i> Hyperlocal Weather Advisory
+                        </a>
+                        <a href="/gemini" class="btn btn-sm btn-outline-secondary text-start">
+                            <i class="fa-solid fa-brain text-purple me-2"></i> Query Inventory with AI RAG
+                        </a>
+                        <a href="/chat_with_ai" class="btn btn-sm btn-outline-secondary text-start">
+                            <i class="fa-solid fa-calculator text-success me-2"></i> Crop Input Resource Estimator
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

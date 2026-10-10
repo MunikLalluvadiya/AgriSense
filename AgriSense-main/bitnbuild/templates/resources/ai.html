@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - AI Farm Resource Estimator{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <!-- Header -->
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="p-3 rounded-3" style="background-color: var(--primary-emerald-light); color: var(--primary-emerald);">
+                    <i class="fa-solid fa-seedling fa-2x"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 fw-bold text-dark">AI Farm Input & Resource Estimator</h2>
+                    <p class="text-muted mb-0">Powered by Google Gemini to calculate seeds, fertilizers, and tools required for your exact plot.</p>
+                </div>
+            </div>
+
+            <!-- Input Form Card -->
+            <div class="card card-kisan shadow-sm mb-4">
+                <div class="glass-card-header">
+                    <h5 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-sliders text-success me-2"></i> Plot & Cultivation Parameters</h5>
+                </div>
+                <div class="p-4">
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="cropType">Crop to Cultivate <span class="text-danger">*</span></label>
+                                <input type="text" name="cropType" id="cropType" class="form-control" placeholder="e.g. Rice, Wheat, Cotton, Tomato" value="{{ cropType|default:'' }}" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="landArea">Land Area (in sq. metres) <span class="text-danger">*</span></label>
+                                <input type="number" step="any" name="landArea" id="landArea" class="form-control" placeholder="e.g. 500, 1000, 4000" value="{{ landArea|default:'' }}" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="season">Planting Season <span class="text-danger">*</span></label>
+                                <select name="season" id="season" class="form-select" required>
+                                    <option value="Summer" {% if season == "Summer" %}selected{% endif %}>Summer (Zaid)</option>
+                                    <option value="Monsoon" {% if season == "Monsoon" or season == "Kharif" %}selected{% endif %}>Monsoon / Kharif</option>
+                                    <option value="Winter" {% if season == "Winter" or season == "Rabi" %}selected{% endif %}>Winter / Rabi</option>
+                                    <option value="Spring" {% if season == "Spring" %}selected{% endif %}>Spring</option>
+                                    <option value="Autumn" {% if season == "Autumn" %}selected{% endif %}>Autumn</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="soilquality">Soil Profile / Quality <span class="text-danger">*</span></label>
+                                <select name="soilquality" id="soilquality" class="form-select" required>
+                                    <option value="Alluvial Soil">Alluvial Soil (High Fertility)</option>
+                                    <option value="Black Cotton Soil">Black Cotton Soil (Moisture Retentive)</option>
+                                    <option value="Red and Yellow Soil">Red and Yellow Soil</option>
+                                    <option value="Laterite Soil">Laterite Soil</option>
+                                    <option value="Sandy Loam">Sandy Loam</option>
+                                    <option value="Clayey Soil">Clayey Soil</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                            <button type="submit" class="btn btn-kisan btn-lg">
+                                <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Generate AI Estimation
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Card -->
+            {% if response %}
+            <div class="card card-kisan shadow-sm mb-4 border-success">
+                <div class="glass-card-header d-flex justify-content-between align-items-center bg-white border-bottom">
+                    <h5 class="mb-0 fw-bold text-success">
+                        <i class="fa-solid fa-brain me-2"></i> Gemini Input Advisory Report
+                    </h5>
+                    <a href="/order" class="btn btn-kisan btn-sm">
+                        <i class="fa-solid fa-cart-shopping me-1"></i> Proceed to Order Resources
+                    </a>
+                </div>
+                <div class="p-4">
+                    <div class="p-3 rounded-3 mb-4 bg-light border text-dark" style="line-height: 1.8; white-space: pre-wrap; font-size: 0.95rem;">{{ response }}</div>
+
+                    {% if extracted_resources %}
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-cart-flatbed text-success me-2"></i> Extracted Procurement Quotas for Order Processing</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Agricultural Input</th>
+                                        <th>Estimated Quantity Needed</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item, qty in extracted_resources.items %}
+                                    <tr>
+                                        <td class="fw-bold text-dark"><i class="fa-solid fa-check text-success me-2"></i> {{ item }}</td>
+                                        <td class="fw-bold text-success">{{ qty }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-end">
+                        <a href="/order" class="btn btn-kisan btn-lg">
+                            <i class="fa-solid fa-cart-shopping me-2"></i> Review Extracted Order List & Cart
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

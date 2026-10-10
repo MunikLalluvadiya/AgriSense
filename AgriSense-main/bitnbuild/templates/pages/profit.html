@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Profit & Farm Revenue{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-light mb-1"><i class="fa-solid fa-sack-dollar text-success me-2"></i> Profitability & Expense Ledger</h2>
+            <p class="text-secondary mb-0">Cost of cultivation analysis versus harvest realization.</p>
+        </div>
+        <a href="/dashboard" class="btn btn-sm btn-kisan-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="glass-card p-4 text-center">
+                <span class="text-secondary small">Total Input Expenditure</span>
+                <h2 class="text-danger fw-bold mt-2">₹1,84,500</h2>
+                <div class="small text-muted">Seeds, Fertilizer, Fuel, Labor</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card p-4 text-center">
+                <span class="text-secondary small">Gross Realization (Marketplace)</span>
+                <h2 class="text-info fw-bold mt-2">₹4,26,000</h2>
+                <div class="small text-muted">Mandi Bids & Direct Contracts</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card p-4 text-center border border-success">
+                <span class="text-secondary small">Estimated Net Farm Profit</span>
+                <h2 class="text-success fw-bold mt-2">+₹2,41,500</h2>
+                <div class="small text-success"><i class="fa-solid fa-arrow-trend-up"></i> +56.7% ROI Margin</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

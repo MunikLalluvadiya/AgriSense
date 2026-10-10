@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - RAG Document Intelligence{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <!-- Header -->
+            <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-3 rounded-3" style="background-color: var(--primary-emerald-light); color: var(--primary-emerald);">
+                        <i class="fa-solid fa-brain fa-2x"></i>
+                    </div>
+                    <div>
+                        <h2 class="mb-0 fw-bold text-dark">RAG Inventory Intelligence</h2>
+                        <p class="text-muted mb-0">Ask questions over your farm records, uploaded PDF invoices, and live warehouse stock.</p>
+                    </div>
+                </div>
+                <div>
+                    <a href="/generate_pdf" class="btn btn-kisan-outline" target="_blank">
+                        <i class="fa-solid fa-file-arrow-down me-1"></i> Export Inventory PDF
+                    </a>
+                </div>
+            </div>
+
+            <!-- Upload & Query Card -->
+            <div class="card card-kisan shadow-sm mb-4">
+                <div class="glass-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span class="fw-bold text-dark"><i class="fa-solid fa-file-pdf text-danger me-2"></i> Document Ingestion & Natural Language Query</span>
+                    {% if has_cached_doc %}
+                        <span class="badge badge-kisan">
+                            <i class="fa-solid fa-circle-check me-1"></i> Active Document: {{ cached_filename }}
+                        </span>
+                    {% elif product_count %}
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">
+                            <i class="fa-solid fa-database me-1"></i> {{ product_count }} Items in Live Database
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="p-4">
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label class="form-label d-flex justify-content-between" for="pdf_files">
+                                <span><i class="fa-solid fa-upload me-1 text-success"></i> 1. Ingest Inventory PDF(s) <span class="text-muted fw-normal">(Optional if querying live database)</span></span>
+                                {% if has_cached_doc %}
+                                    <small class="text-success"><i class="fa-solid fa-check"></i> Previously uploaded file retained in session</small>
+                                {% endif %}
+                            </label>
+                            <input type="file" name="pdf_files" id="pdf_files" class="form-control" accept=".pdf" multiple>
+                            <div class="form-text text-muted">Ingest your exported <code>products_report.pdf</code>, vendor challans, or agricultural invoices.</div>
+                        </div>
+
+                        <!-- Quick suggestion prompts -->
+                        <div class="mb-3">
+                            <label class="form-label text-muted small mb-2"><i class="fa-solid fa-wand-magic-sparkles text-warning me-1"></i> Quick Question Prompts:</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill bg-light" onclick="setPrompt('Which products are expired or due to expire within 30 days?')">
+                                    ⏳ Expiration Check
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill bg-light" onclick="setPrompt('What is our current remaining stock of Corn and Wheat?')">
+                                    🌽 Corn & Wheat Stock
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill bg-light" onclick="setPrompt('What is the total financial valuation of our current remaining inventory?')">
+                                    💰 Inventory Valuation
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill bg-light" onclick="setPrompt('List all products with low remaining quantity (5 units or less).')">
+                                    ⚠️ Low Stock Alerts
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label" for="user_question"><i class="fa-solid fa-circle-question me-1 text-primary"></i> 2. Ask Question about Inventory</label>
+                            <textarea name="user_question" id="user_question" class="form-control" rows="3" placeholder="e.g. Which seeds are expiring this month? How many bags of fertilizer do we have remaining?" required>{{ user_question|default:'' }}</textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span class="text-muted small">
+                                <i class="fa-solid fa-shield-halved text-success me-1"></i> FAISS Vector Store &bull; Grounded Knowledge Ingestion
+                            </span>
+                            <button type="submit" class="btn btn-kisan btn-lg">
+                                <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Query AI Assistant
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Response Display Card -->
+            {% if response_text %}
+            <div class="card card-kisan shadow-sm mb-4 border-success">
+                <div class="glass-card-header d-flex justify-content-between align-items-center bg-white border-bottom">
+                    <h5 class="mb-0 fw-bold text-success">
+                        <i class="fa-solid fa-robot me-2"></i> Assistant Intelligence Response
+                    </h5>
+                    <span class="badge badge-kisan">Verified Grounded</span>
+                </div>
+                <div class="p-4">
+                    {% if user_question %}
+                    <div class="mb-3 text-muted small">
+                        <strong class="text-dark"><i class="fa-solid fa-circle-question me-1"></i> Question:</strong> {{ user_question }}
+                    </div>
+                    {% endif %}
+                    <div class="p-3 rounded-3 bg-light border text-dark" style="line-height: 1.8; white-space: pre-wrap; font-size: 0.95rem;">{{ response_text }}</div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function setPrompt(text) {
+    var ta = document.getElementById('user_question');
+    if (ta) {
+        ta.value = text;
+        ta.focus();
+    }
+}
+</script>
+{% endblock %}

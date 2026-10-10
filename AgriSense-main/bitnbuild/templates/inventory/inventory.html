@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Stock Ledger & Inventory Management{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header Section -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="mb-1"><i class="fa-solid fa-boxes-stacked text-success me-2"></i> Farm Stock & Inventory</h2>
+            <p class="text-muted mb-0">Private multi-tenant ledger of your seeds, fertilizers, pesticides, crops, and equipment.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="/add_inventory" class="btn btn-kisan">
+                <i class="fa-solid fa-plus-circle"></i> Add New Stock
+            </a>
+            <a href="/generate_pdf" class="btn btn-kisan-outline" target="_blank">
+                <i class="fa-solid fa-file-pdf text-danger"></i> Export PDF
+            </a>
+            <a href="/gemini" class="btn btn-kisan-outline">
+                <i class="fa-solid fa-brain text-primary"></i> AI RAG Query
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Metrics Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-kisan p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Total Catalog</div>
+                        <div class="fs-3 fw-bold text-dark mt-1">{{ total_products }} Items</div>
+                    </div>
+                    <div class="p-3 rounded-3" style="background-color: var(--primary-emerald-light); color: var(--primary-emerald);">
+                        <i class="fa-solid fa-boxes-stacked fa-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-kisan p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Stock Valuation</div>
+                        <div class="fs-3 fw-bold text-dark mt-1">₹{{ total_valuation|floatformat:0 }}</div>
+                    </div>
+                    <div class="p-3 rounded-3" style="background-color: var(--sky-blue-light); color: var(--sky-blue);">
+                        <i class="fa-solid fa-coins fa-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-kisan p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Low Stock Alert</div>
+                        <div class="fs-3 fw-bold text-warning mt-1">{{ low_stock_count }} Items</div>
+                    </div>
+                    <div class="p-3 rounded-3" style="background-color: var(--amber-warn-light); color: var(--amber-warn);">
+                        <i class="fa-solid fa-triangle-exclamation fa-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-kisan p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Expiring Batches</div>
+                        <div class="fs-3 fw-bold text-danger mt-1">{{ expiring_soon_count }} Batches</div>
+                    </div>
+                    <div class="p-3 rounded-3" style="background-color: var(--rose-danger-light); color: var(--rose-danger);">
+                        <i class="fa-solid fa-hourglass-half fa-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Warnings Banner (if any) -->
+    {% if low_stock_count > 0 or expiring_soon_count > 0 or expired_count > 0 %}
+    <div class="row g-3 mb-4">
+        {% if low_stock_count > 0 %}
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 border d-flex align-items-center justify-content-between" style="background-color: var(--amber-warn-light); border-color: #fde68a !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation text-warning fa-lg"></i>
+                    <div>
+                        <strong class="text-dark">Low Stock Warning:</strong>
+                        <span class="text-muted small ms-1">{{ low_stock_count }} product(s) have 5 or fewer units remaining.</span>
+                    </div>
+                </div>
+                <span class="badge badge-amber">{{ low_stock_count }} items</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if expiring_soon_count > 0 %}
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 border d-flex align-items-center justify-content-between" style="background-color: var(--rose-danger-light); border-color: #fecdd3 !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-danger fa-lg"></i>
+                    <div>
+                        <strong class="text-dark">Expiring Soon (within 30 days):</strong>
+                        <span class="text-muted small ms-1">{{ expiring_soon_count }} batch(es) nearing expiry date.</span>
+                    </div>
+                </div>
+                <span class="badge badge-rose">{{ expiring_soon_count }} batches</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Filter & Search Toolbar -->
+    <div class="card card-kisan p-3 mb-4">
+        <div class="row g-3 align-items-center justify-content-between">
+            <!-- Category Filter Pills -->
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="text-muted small fw-semibold me-1"><i class="fa-solid fa-filter me-1"></i> Filter:</span>
+                    <a href="/display_inventory{% if search_query %}?search={{ search_query }}{% endif %}" 
+                       class="btn btn-sm {% if not selected_category %}btn-kisan{% else %}btn-outline-secondary bg-white{% endif %} rounded-pill px-3">
+                        All Items
+                    </a>
+                    {% for cat in standard_categories %}
+                    <a href="/display_inventory?category={{ cat }}{% if search_query %}&search={{ search_query }}{% endif %}" 
+                       class="btn btn-sm {% if selected_category == cat %}btn-kisan{% else %}btn-outline-secondary bg-white{% endif %} rounded-pill px-3">
+                        {{ cat }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Search Form -->
+            <div class="col-lg-4">
+                <form method="GET" action="/display_inventory" class="d-flex gap-2">
+                    {% if selected_category %}
+                    <input type="hidden" name="category" value="{{ selected_category }}">
+                    {% endif %}
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="Search by item name..." value="{{ search_query }}">
+                        {% if search_query or selected_category %}
+                        <a href="/display_inventory" class="btn btn-outline-secondary border-start-0" title="Reset Filters">
+                            <i class="fa-solid fa-xmark"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-kisan text-nowrap">Search</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Data Table -->
+    <div class="card card-kisan overflow-hidden">
+        <div class="glass-card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold text-dark">
+                <i class="fa-solid fa-table-list text-success me-2"></i> Inventory Records 
+                {% if selected_category %}<span class="badge bg-secondary ms-2">{{ selected_category }}</span>{% endif %}
+            </h5>
+            <span class="text-muted small">Showing {{ products|length }} registered items</span>
+        </div>
+
+        {% if products %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width: 220px;">Product Name & Image</th>
+                        <th>Category</th>
+                        <th>Unit Price</th>
+                        <th style="min-width: 170px;">Stock Level</th>
+                        <th>Acquired On</th>
+                        <th>Expiry Date</th>
+                        <th class="text-end">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                {% if product.image %}
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="rounded-3 border" style="width: 48px; height: 48px; object-fit: cover;">
+                                {% else %}
+                                <div class="rounded-3 border d-flex align-items-center justify-content-center bg-light text-muted" style="width: 48px; height: 48px;">
+                                    <i class="fa-solid fa-wheat-awn text-success"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-bold text-dark">{{ product.name }}</div>
+                                    <div class="text-muted small">Batch #PRD-{{ product.id }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if product.category %}
+                            <span class="badge bg-light text-dark border">{{ product.category.name }}</span>
+                            {% else %}
+                            <span class="text-muted small">Uncategorized</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">₹{{ product.price|floatformat:2 }}</div>
+                            <div class="text-muted small">per unit</div>
+                        </td>
+                        <td>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-semibold {% if product.quantity_remaining <= 5 and product.quantity_remaining > 0 %}text-warning{% elif product.quantity_remaining == 0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ product.quantity_remaining }} left
+                                </span>
+                                <span class="small text-muted">of {{ product.quantity_total }}</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                {% widthratio product.quantity_remaining product.quantity_total 100 as pct %}
+                                <div class="progress-bar {% if product.quantity_remaining <= 5 and product.quantity_remaining > 0 %}bg-warning{% elif product.quantity_remaining == 0 %}bg-danger{% else %}bg-success{% endif %}" 
+                                     role="progressbar" 
+                                     style="width: {% if product.quantity_total > 0 %}{{ pct }}{% else %}0{% endif %}%;">
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="text-muted small">{{ product.date_bought|date:"M d, Y" }}</span>
+                        </td>
+                        <td>
+                            {% if product.date_expiration %}
+                                {% if product.date_expiration < today %}
+                                    <span class="badge badge-rose"><i class="fa-solid fa-circle-xmark me-1"></i> Expired ({{ product.date_expiration|date:"M d, Y" }})</span>
+                                {% else %}
+                                    <span class="text-dark small">{{ product.date_expiration|date:"M d, Y" }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted small">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if product.quantity_remaining == 0 %}
+                            <span class="badge badge-rose">Depleted</span>
+                            {% elif product.quantity_remaining <= 5 %}
+                            <span class="badge badge-amber">Low Stock</span>
+                            {% else %}
+                            <span class="badge badge-kisan">In Stock</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="mb-3">
+                <i class="fa-solid fa-boxes-packing fa-3x text-muted opacity-50"></i>
+            </div>
+            <h5 class="fw-bold text-dark">No Farm Items Found</h5>
+            <p class="text-muted mb-3">
+                {% if search_query or selected_category %}
+                No stock matches your current filter criteria.
+                {% else %}
+                You haven't recorded any inventory items yet. Add your first crop batch, seeds, or fertilizer.
+                {% endif %}
+            </p>
+            {% if search_query or selected_category %}
+            <a href="/display_inventory" class="btn btn-outline-secondary me-2">Clear Filters</a>
+            {% endif %}
+            <a href="/add_inventory" class="btn btn-kisan">
+                <i class="fa-solid fa-plus-circle me-1"></i> Add Stock Item
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

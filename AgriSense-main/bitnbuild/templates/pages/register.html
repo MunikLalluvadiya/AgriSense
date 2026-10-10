@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Create Farm Account{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+            <div class="glass-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="p-3 d-inline-block rounded-circle bg-success bg-opacity-10 text-success mb-2">
+                        <i class="fa-solid fa-wheat-awn fa-2x"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold">Create Account</h3>
+                    <p class="text-muted small">Set up your private multi-tenant agricultural workspace</p>
+                </div>
+
+                <form method="POST" action="/register">
+                    {% csrf_token %}
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger border-0 small mb-3 p-3 rounded-3" style="background-color: #fff1f2; color: #9f1239;">
+                        <strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Registration Notice:</strong>
+                        <ul class="mb-0 mt-1 ps-3">
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        <input type="{{ field.field.widget.input_type }}" name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-control" placeholder="Enter {{ field.label|lower }}" required>
+                        {% if field.help_text %}
+                        <div class="form-text text-muted" style="font-size: 0.75rem;">{{ field.help_text }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-kisan w-100 py-2 mt-2 mb-3">
+                        <i class="fa-solid fa-user-plus me-1"></i> Register Farm Account
+                    </button>
+                </form>
+
+                <div class="text-center pt-3 border-top">
+                    <span class="text-muted small">Already have a farm account?</span>
+                    <a href="/login" class="fw-bold text-success text-decoration-none ms-1 small">Sign In</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

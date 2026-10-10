@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Master Farm Records Table{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="mb-1"><i class="fa-solid fa-table text-success me-2"></i> Comprehensive Farm Ledger</h2>
+            <p class="text-muted mb-0">Consolidated audit log of agricultural inventory, plots, and harvest batches.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/generate_pdf" class="btn btn-kisan-outline" target="_blank"><i class="fa-solid fa-file-pdf text-danger"></i> Export PDF</a>
+            <a href="/dashboard" class="btn btn-kisan"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        </div>
+    </div>
+
+    <div class="card card-kisan shadow-sm overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Batch Code</th>
+                        <th>Commodity</th>
+                        <th>Acreage</th>
+                        <th>Input Cost</th>
+                        <th>Harvest Date</th>
+                        <th>Current Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code class="text-dark bg-light px-2 py-1 rounded">#KB-2024-01</code></td>
+                        <td class="fw-bold text-dark"><i class="fa-solid fa-wheat-awn text-warning me-1"></i> Sharbati Wheat</td>
+                        <td>4.2 Acres</td>
+                        <td class="fw-semibold">₹28,500</td>
+                        <td>Apr 12, 2024</td>
+                        <td><span class="badge badge-kisan">Ripening</span></td>
+                        <td class="text-end"><a href="/display_inventory" class="btn btn-sm btn-outline-secondary">Details</a></td>
+                    </tr>
+                    <tr>
+                        <td><code class="text-dark bg-light px-2 py-1 rounded">#KB-2024-02</code></td>
+                        <td class="fw-bold text-dark"><i class="fa-solid fa-seedling text-success me-1"></i> Basmati Paddy</td>
+                        <td>5.0 Acres</td>
+                        <td class="fw-semibold">₹34,200</td>
+                        <td>May 28, 2024</td>
+                        <td><span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">Vegetative</span></td>
+                        <td class="text-end"><a href="/display_inventory" class="btn btn-sm btn-outline-secondary">Details</a></td>
+                    </tr>
+                    <tr>
+                        <td><code class="text-dark bg-light px-2 py-1 rounded">#KB-2024-03</code></td>
+                        <td class="fw-bold text-dark"><i class="fa-solid fa-apple-whole text-danger me-1"></i> Table Potatoes</td>
+                        <td>3.3 Acres</td>
+                        <td class="fw-semibold">₹22,100</td>
+                        <td>Mar 30, 2024</td>
+                        <td><span class="badge badge-amber">Bulking</span></td>
+                        <td class="text-end"><a href="/display_inventory" class="btn btn-sm btn-outline-secondary">Details</a></td>
+                    </tr>
+                    <tr>
+                        <td><code class="text-dark bg-light px-2 py-1 rounded">#KB-2024-04</code></td>
+                        <td class="fw-bold text-dark"><i class="fa-solid fa-tree text-secondary me-1"></i> Agroforestry Timber</td>
+                        <td>1.0 Acre</td>
+                        <td class="fw-semibold">₹5,000</td>
+                        <td>Perennial</td>
+                        <td><span class="badge bg-secondary bg-opacity-10 text-secondary border">Stored</span></td>
+                        <td class="text-end"><a href="/display_inventory" class="btn btn-sm btn-outline-secondary">Details</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

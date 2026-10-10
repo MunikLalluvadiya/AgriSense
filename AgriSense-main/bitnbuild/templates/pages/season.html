@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Seasonal Crop Advisory{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-light mb-1"><i class="fa-solid fa-calendar-days text-success me-2"></i> Seasonal Crop Management</h2>
+            <p class="text-secondary mb-0">Agricultural calendar and crop rotation optimization across seasons.</p>
+        </div>
+        <a href="/dashboard" class="btn btn-sm btn-kisan-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="glass-card p-4 h-100 border border-success">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="text-success mb-0">Kharif Season</h4>
+                    <span class="badge bg-success bg-opacity-25 text-success">June - October</span>
+                </div>
+                <p class="text-secondary small">Monsoon crops reliant on abundant rainfall and high humidity.</p>
+                <ul class="list-unstyled text-light small">
+                    <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i> Rice (Paddy) - Primary Staple</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i> Maize / Corn - High Yield</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i> Cotton - Cash Crop</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i> Soybean - Pulse / Oilseed</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="glass-card p-4 h-100 border border-warning">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="text-warning mb-0">Rabi Season</h4>
+                    <span class="badge bg-warning text-dark">October - March</span>
+                </div>
+                <p class="text-secondary small">Winter crops cultivated with residual soil moisture and irrigation.</p>
+                <ul class="list-unstyled text-light small">
+                    <li class="mb-2"><i class="fa-solid fa-check text-warning me-2"></i> Wheat - Sharbati & HD-2967</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-warning me-2"></i> Mustard - High Oil Content</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-warning me-2"></i> Chickpea (Gram / Chana)</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-warning me-2"></i> Potatoes & Onions</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="glass-card p-4 h-100 border border-info">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="text-info mb-0">Zaid Season</h4>
+                    <span class="badge bg-info bg-opacity-25 text-info">March - June</span>
+                </div>
+                <p class="text-secondary small">Short summer season crops grown between Rabi harvest and Monsoon onset.</p>
+                <ul class="list-unstyled text-light small">
+                    <li class="mb-2"><i class="fa-solid fa-check text-info me-2"></i> Watermelon & Muskmelon</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-info me-2"></i> Cucumber & Bitter Gourd</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-info me-2"></i> Moong Dal (Green Gram)</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-info me-2"></i> Fodder Crops for Livestock</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

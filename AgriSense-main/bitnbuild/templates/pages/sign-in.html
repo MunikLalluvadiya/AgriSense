@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Sign In to Farm Portal{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="glass-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="p-3 d-inline-block rounded-circle bg-success bg-opacity-10 text-success mb-2">
+                        <i class="fa-solid fa-wheat-awn fa-2x"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold">Farmer Portal</h3>
+                    <p class="text-muted small">Access your private farm records & intelligence</p>
+                </div>
+
+                {% if error %}
+                <div class="alert alert-danger border-0 small mb-3 p-3 rounded-3 d-flex align-items-center" style="background-color: #fff1f2; color: #9f1239;">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    <div>{{ error }}</div>
+                </div>
+                {% endif %}
+
+                <form method="POST" action="/login">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label" for="username">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-user"></i></span>
+                            <input type="text" name="username" id="username" class="form-control border-start-0" placeholder="e.g. farmer_ramesh" value="{{ username|default:'' }}" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-lock"></i></span>
+                            <input type="password" name="password" id="password" class="form-control border-start-0" placeholder="••••••••" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-kisan w-100 py-2 mt-2 mb-3">
+                        <i class="fa-solid fa-right-to-bracket me-2"></i> Sign In to Dashboard
+                    </button>
+                </form>
+
+                <div class="text-center pt-3 border-top">
+                    <span class="text-muted small">New to AgriSense?</span>
+                    <a href="/register" class="fw-bold text-success text-decoration-none ms-1 small">Create Farm Account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

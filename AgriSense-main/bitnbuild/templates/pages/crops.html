@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Crop Health & Performance{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-light mb-1"><i class="fa-solid fa-wheat-awn text-warning me-2"></i> Crop Monitoring & Yield</h2>
+            <p class="text-secondary mb-0">Active cultivars, vegetative progress, and pest surveillance indicators.</p>
+        </div>
+        <a href="/dashboard" class="btn btn-sm btn-kisan-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="glass-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="text-light mb-0">Sharbati Wheat</h5>
+                    <span class="badge bg-success">Heading Stage</span>
+                </div>
+                <div class="text-secondary small mb-3">Field: Sector A (4.2 Acres)</div>
+                <div class="progress mb-2" style="height: 8px; background: #334155;">
+                    <div class="progress-bar bg-success" style="width: 75%"></div>
+                </div>
+                <div class="d-flex justify-content-between text-secondary small">
+                    <span>Maturity: 75%</span>
+                    <span>Expected: 22 qtl/acre</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="glass-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="text-light mb-0">Basmati Paddy</h5>
+                    <span class="badge bg-info">Tillering</span>
+                </div>
+                <div class="text-secondary small mb-3">Field: Sector B (5.0 Acres)</div>
+                <div class="progress mb-2" style="height: 8px; background: #334155;">
+                    <div class="progress-bar bg-info" style="width: 45%"></div>
+                </div>
+                <div class="d-flex justify-content-between text-secondary small">
+                    <span>Maturity: 45%</span>
+                    <span>Expected: 18 qtl/acre</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="glass-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="text-light mb-0">Table Potatoes</h5>
+                    <span class="badge bg-warning text-dark">Tuber Bulking</span>
+                </div>
+                <div class="text-secondary small mb-3">Field: Sector C (3.3 Acres)</div>
+                <div class="progress mb-2" style="height: 8px; background: #334155;">
+                    <div class="progress-bar bg-warning" style="width: 60%"></div>
+                </div>
+                <div class="d-flex justify-content-between text-secondary small">
+                    <span>Maturity: 60%</span>
+                    <span>Expected: 110 qtl/acre</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

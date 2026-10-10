@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Register New Farm Stock{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card card-kisan shadow-sm">
+                <div class="glass-card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0 fw-bold text-dark">
+                            <i class="fa-solid fa-circle-plus text-success me-2"></i> Register New Farm Item
+                        </h4>
+                        <span class="text-muted small">Add seeds, fertilizers, chemicals, equipment, or harvest batches</span>
+                    </div>
+                    <a href="/display_inventory" class="btn btn-sm btn-outline-secondary">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Inventory
+                    </a>
+                </div>
+                <div class="p-4">
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        {% if form.errors %}
+                        <div class="alert alert-danger border-0 mb-4" style="background-color: var(--rose-danger-light); color: var(--rose-danger);">
+                            <strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Please correct the errors below:</strong>
+                            <ul class="mb-0 mt-2 small">
+                                {% for field in form %}
+                                    {% for error in field.errors %}
+                                        <li>{{ field.label }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                                {% for error in form.non_field_errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label" for="{{ form.name.id_for_label }}">Item / Commodity Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-control" id="{{ form.name.id_for_label }}" placeholder="e.g. Sharbati Wheat Seeds, Urea 46%, NPK Fertilizer" required value="{{ form.name.value|default:'' }}">
+                                <div class="form-text text-muted">Specific brand name or variety for easy tracking.</div>
+                            </div>
+
+                            <div class="col-md-5">
+                                <label class="form-label" for="{{ form.category.id_for_label }}">Category <span class="text-danger">*</span></label>
+                                <select name="category" class="form-select" id="{{ form.category.id_for_label }}" required>
+                                    <option value="">-- Select Category --</option>
+                                    {% for cat in categories %}
+                                    <option value="{{ cat.id }}" {% if form.category.value == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.price.id_for_label }}">Unit Price (₹) <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white text-muted">₹</span>
+                                    <input type="number" step="0.01" name="price" class="form-control" id="{{ form.price.id_for_label }}" placeholder="0.00" required value="{{ form.price.value|default:'' }}">
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.image.id_for_label }}">Item Photograph (Optional)</label>
+                                <input type="file" name="image" class="form-control" id="{{ form.image.id_for_label }}" accept="image/*">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.quantity_total.id_for_label }}">Total Quantity Acquired <span class="text-danger">*</span></label>
+                                <input type="number" name="quantity_total" class="form-control" id="{{ form.quantity_total.id_for_label }}" placeholder="e.g. 50" required value="{{ form.quantity_total.value|default:'' }}">
+                                <div class="form-text text-muted">Initial intake count (bags, kg, or units).</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.quantity_remaining.id_for_label }}">Quantity Currently Remaining <span class="text-danger">*</span></label>
+                                <input type="number" name="quantity_remaining" class="form-control" id="{{ form.quantity_remaining.id_for_label }}" placeholder="e.g. 50" required value="{{ form.quantity_remaining.value|default:'' }}">
+                                <div class="form-text text-muted">Current unutilized stock on farm.</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.date_bought.id_for_label }}">Acquisition Date <span class="text-danger">*</span></label>
+                                <input type="date" name="date_bought" class="form-control" id="{{ form.date_bought.id_for_label }}" required value="{{ form.date_bought.value|default:'' }}">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.date_expiration.id_for_label }}">Expiration Date <span class="text-danger">*</span></label>
+                                <input type="date" name="date_expiration" class="form-control" id="{{ form.date_expiration.id_for_label }}" required value="{{ form.date_expiration.value|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                            <a href="/display_inventory" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-kisan px-4">
+                                <i class="fa-solid fa-floppy-disk me-1"></i> Save to Farm Inventory
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

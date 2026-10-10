@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}AgriSense - Fertilizer & Nutrient Management{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-light mb-1"><i class="fa-solid fa-flask-vial text-info me-2"></i> Soil Nutrients & Fertilizer Log</h2>
+            <p class="text-secondary mb-0">NPK ratio tracking and micro-nutrient replenishment schedule.</p>
+        </div>
+        <a href="/dashboard" class="btn btn-sm btn-kisan-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="glass-card p-4 text-center">
+                <h6 class="text-secondary">Nitrogen (N)</h6>
+                <h1 class="display-4 text-info fw-bold mb-1">140 <small class="fs-6 text-muted">kg/ha</small></h1>
+                <span class="badge bg-success bg-opacity-25 text-success">Optimum Range</span>
+                <p class="text-secondary small mt-3">Promotes rapid leaf canopy synthesis and vegetative vigor.</p>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="glass-card p-4 text-center">
+                <h6 class="text-secondary">Phosphorus (P)</h6>
+                <h1 class="display-4 text-warning fw-bold mb-1">55 <small class="fs-6 text-muted">kg/ha</small></h1>
+                <span class="badge bg-success bg-opacity-25 text-success">Optimum Range</span>
+                <p class="text-secondary small mt-3">Drives root system anchoring and early seedling development.</p>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="glass-card p-4 text-center">
+                <h6 class="text-secondary">Potassium (K)</h6>
+                <h1 class="display-4 text-success fw-bold mb-1">68 <small class="fs-6 text-muted">kg/ha</small></h1>
+                <span class="badge bg-warning bg-opacity-25 text-warning">Slightly Low</span>
+                <p class="text-secondary small mt-3">Enhances drought tolerance, disease defense, and grain quality.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
