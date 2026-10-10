@@ -19,14 +19,22 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+try:
+    import social_django
+    HAS_SOCIAL_AUTH = True
+except ImportError:
+    HAS_SOCIAL_AUTH = False
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('inventory.urls')),
     path('', include('analysis.urls')),
     path('', include('inventory_recommendation.urls')),
-    path('social-auth/', include('social_django.urls', namespace='social')),
     path('', include('resources.urls')),
 ]
+
+if HAS_SOCIAL_AUTH:
+    urlpatterns.append(path('social-auth/', include('social_django.urls', namespace='social')))
 
 
 

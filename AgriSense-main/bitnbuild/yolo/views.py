@@ -47,7 +47,10 @@ def out_of_stock(request):
 
 
 
-from twilio.rest import Client
+try:
+    from twilio.rest import Client
+except ImportError:
+    Client = None
 
 
 

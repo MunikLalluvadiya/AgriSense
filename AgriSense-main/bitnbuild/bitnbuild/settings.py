@@ -34,10 +34,10 @@ OPENWEATHER_API_KEY = os.getenv('OPENWEATHER_API_KEY', '')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['*', '.vercel.app', 'localhost', '127.0.0.1']
 
 
-# Application definitionq
+# Application definition
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -48,22 +48,32 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'inventory',
     'analysis',
-    'social_django',
     'inventory_recommendation',
     'resources',
 ]
 
+try:
+    import social_django
+    HAS_SOCIAL_AUTH = True
+except ImportError:
+    HAS_SOCIAL_AUTH = False
+
+if HAS_SOCIAL_AUTH:
+    INSTALLED_APPS.append('social_django')
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'social_django.middleware.SocialAuthExceptionMiddleware'
-
 ]
+
+if HAS_SOCIAL_AUTH:
+    MIDDLEWARE.append('social_django.middleware.SocialAuthExceptionMiddleware')
 
 ROOT_URLCONF = 'bitnbuild.urls'
 
@@ -78,8 +88,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'social_django.context_processors.backends',
-
+                *(['social_django.context_processors.backends'] if HAS_SOCIAL_AUTH else []),
             ],
         },
     },
@@ -90,11 +99,25 @@ WSGI_APPLICATION = 'bitnbuild.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
+# Resilient SQLite fallback safety for serverless / read-only /var/task runtimes
+DEFAULT_DB_PATH = BASE_DIR / 'db.sqlite3'
+
+if os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'):
+    import shutil
+    TMP_DB_PATH = Path('/tmp') / 'db.sqlite3'
+    if DEFAULT_DB_PATH.exists() and not TMP_DB_PATH.exists():
+        try:
+            shutil.copy2(DEFAULT_DB_PATH, TMP_DB_PATH)
+        except Exception:
+            pass
+    DB_PATH = TMP_DB_PATH if (TMP_DB_PATH.exists() or not DEFAULT_DB_PATH.exists()) else DEFAULT_DB_PATH
+else:
+    DB_PATH = DEFAULT_DB_PATH
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DB_PATH,
     }
 }
 
@@ -133,17 +156,26 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
-import os
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 
 STATIC_URL = '/static/'
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_DIRS = [
-    BASE_DIR / "static",
+    os.path.join(BASE_DIR, 'static'),
 ]
-# Default primary key field type
-# https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-fieldq
+
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+WHITENOISE_MANIFEST_STRICT = False
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

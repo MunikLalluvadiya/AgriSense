@@ -482,17 +482,40 @@ def generate_pdf(request):
 from django.shortcuts import render
 from django.http import HttpResponse
 from django.conf import settings
-from PyPDF2 import PdfReader
+try:
+    from PyPDF2 import PdfReader
+except ImportError:
+    PdfReader = None
+
 try:
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 except ImportError:
-    from langchain.text_splitter import RecursiveCharacterTextSplitter
+    try:
+        from langchain.text_splitter import RecursiveCharacterTextSplitter
+    except ImportError:
+        RecursiveCharacterTextSplitter = None
 
 import os
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
-import google.generativeai as genai
-from langchain_community.vectorstores import FAISS
-from langchain_google_genai import ChatGoogleGenerativeAI
+
+try:
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+except ImportError:
+    GoogleGenerativeAIEmbeddings = None
+
+try:
+    import google.generativeai as genai
+except ImportError:
+    genai = None
+
+try:
+    from langchain_community.vectorstores import FAISS
+except ImportError:
+    FAISS = None
+
+try:
+    from langchain_google_genai import ChatGoogleGenerativeAI
+except ImportError:
+    ChatGoogleGenerativeAI = None
 
 try:
     from langchain.chains.question_answering import load_qa_chain
@@ -505,10 +528,19 @@ except ImportError:
 try:
     from langchain_core.prompts import PromptTemplate
 except ImportError:
-    from langchain.prompts import PromptTemplate
+    try:
+        from langchain.prompts import PromptTemplate
+    except ImportError:
+        PromptTemplate = None
+
 from dotenv import load_dotenv
 import requests
-from bs4 import BeautifulSoup
+
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None
+
 import urllib.parse
 
 load_dotenv()
@@ -519,13 +551,16 @@ def get_google_api_key():
         api_key = "AIzaSyA4uR6gq5njTMtQXJwSpIdq_zC1LA1ugS0"
     return api_key.strip()
 
-try:
-    genai.configure(api_key=get_google_api_key())
-except Exception as e:
-    print("genai.configure notice:", e)
+if genai is not None:
+    try:
+        genai.configure(api_key=get_google_api_key())
+    except Exception as e:
+        print("genai.configure notice:", e)
 
 
 def get_pdf_text(pdf_docs):
+    if not pdf_docs or PdfReader is None:
+        return ""
     text = ""
     for pdf in pdf_docs:
         try:
@@ -542,17 +577,19 @@ def get_pdf_text(pdf_docs):
 def get_text_chunks(text):
     if not text:
         return []
-    try:
-        text_splitter = RecursiveCharacterTextSplitter(chunk_size=1500, chunk_overlap=200)
-        chunks = text_splitter.split_text(text)
-        return chunks if chunks else [text]
-    except Exception as e:
-        print(f"Error chunking text: {e}")
-        return [text]
+    if RecursiveCharacterTextSplitter is not None:
+        try:
+            text_splitter = RecursiveCharacterTextSplitter(chunk_size=1500, chunk_overlap=200)
+            chunks = text_splitter.split_text(text)
+            return chunks if chunks else [text]
+        except Exception as e:
+            print(f"Error chunking text: {e}")
+    chunks = [c.strip() for c in text.split("\n\n") if c.strip()]
+    return chunks if chunks else [text]
 
 
 def get_vector_store(text_chunks):
-    if not text_chunks:
+    if not text_chunks or FAISS is None or GoogleGenerativeAIEmbeddings is None:
         return None
     api_key = get_google_api_key()
     index_path = os.path.join(settings.BASE_DIR, "faiss_index")
@@ -568,6 +605,8 @@ def get_vector_store(text_chunks):
 
 
 def get_conversational_chain():
+    if ChatGoogleGenerativeAI is None or PromptTemplate is None or load_qa_chain is None:
+        return None
     prompt_template = """
 You are AgriSense's Agricultural & Farm Inventory Expert Assistant.
 Analyze the inventory data provided below and answer the user's question accurately, concisely, and helpfully.
@@ -584,10 +623,9 @@ ANSWER:
     for model_name in ["gemini-1.5-flash", "gemini-3.8-flash", "gemini-pro", "gemini-1.5-pro", "gemini-2.5-flash"]:
         try:
             model = ChatGoogleGenerativeAI(model=model_name, temperature=0.3, google_api_key=api_key)
-            if PromptTemplate and load_qa_chain:
-                prompt = PromptTemplate(template=prompt_template, input_variables=["context", "question"])
-                chain = load_qa_chain(model, chain_type="stuff", prompt=prompt)
-                return chain
+            prompt = PromptTemplate(template=prompt_template, input_variables=["context", "question"])
+            chain = load_qa_chain(model, chain_type="stuff", prompt=prompt)
+            return chain
         except Exception as e:
             print(f"Langchain model initialization error ({model_name}): {e}")
     return None
@@ -595,6 +633,8 @@ ANSWER:
 
 def answer_with_gemini_direct(question, context_text):
     """Direct Google Generative AI fallback using active 1.5 flash / 3.8 flash / pro models."""
+    if genai is None:
+        return None
     api_key = get_google_api_key()
     system_instruction = (
         "You are AgriSense's Agricultural & Farm Inventory Expert Assistant. "
@@ -709,7 +749,7 @@ def user_input(user_question, context_text="", user=None):
     docs = []
 
     # 1. Try FAISS similarity search if index exists
-    if os.path.exists(index_path):
+    if os.path.exists(index_path) and FAISS is not None and GoogleGenerativeAIEmbeddings is not None:
         for embed_model in ["models/text-embedding-004", "models/gemini-embedding-001", "models/embedding-001"]:
             try:
                 embeddings = GoogleGenerativeAIEmbeddings(model=embed_model, google_api_key=api_key)

@@ -1,5 +1,8 @@
 from django.shortcuts import render
-from twilio.rest import Client
+try:
+    from twilio.rest import Client
+except ImportError:
+    Client = None
 
 # Create your views here.
 from django.shortcuts import render
