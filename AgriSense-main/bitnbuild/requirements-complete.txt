@@ -6,6 +6,8 @@ sqlparse>=0.4.4
 pillow>=10.2.0
 requests>=2.31.0
 python-dotenv>=1.0.0
+dj-database-url>=2.1.0
+psycopg2-binary>=2.9.9
 
 # Authentication & Social Login
 social-auth-app-django>=5.4.0

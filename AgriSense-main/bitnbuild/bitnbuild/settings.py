@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -106,27 +107,35 @@ WSGI_APPLICATION = 'bitnbuild.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-# Resilient SQLite fallback safety for serverless / read-only /var/task runtimes
-DEFAULT_DB_PATH = BASE_DIR / 'db.sqlite3'
-
-if os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'):
-    import shutil
-    TMP_DB_PATH = Path('/tmp') / 'db.sqlite3'
-    if DEFAULT_DB_PATH.exists() and not TMP_DB_PATH.exists():
-        try:
-            shutil.copy2(DEFAULT_DB_PATH, TMP_DB_PATH)
-        except Exception:
-            pass
-    DB_PATH = TMP_DB_PATH if (TMP_DB_PATH.exists() or not DEFAULT_DB_PATH.exists()) else DEFAULT_DB_PATH
-else:
-    DB_PATH = DEFAULT_DB_PATH
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': DB_PATH,
+DATABASE_URL = os.getenv('DATABASE_URL')
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL,
+            conn_max_age=0,
+            conn_health_checks=True,
+        )
     }
-}
+else:
+    DEFAULT_DB_PATH = BASE_DIR / 'db.sqlite3'
+    if os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'):
+        import shutil
+        TMP_DB_PATH = Path('/tmp') / 'db.sqlite3'
+        if DEFAULT_DB_PATH.exists() and not TMP_DB_PATH.exists():
+            try:
+                shutil.copy2(DEFAULT_DB_PATH, TMP_DB_PATH)
+            except Exception:
+                pass
+        DB_PATH = TMP_DB_PATH if (TMP_DB_PATH.exists() or not DEFAULT_DB_PATH.exists()) else DEFAULT_DB_PATH
+    else:
+        DB_PATH = DEFAULT_DB_PATH
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': DB_PATH,
+        }
+    }
 
 
 # Password validation
@@ -192,7 +201,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 # Session & Cookie settings for Vercel HTTPS
-SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_AGE = 1209600  # 2 weeks
 SESSION_COOKIE_HTTPONLY = True
 SESSION_SAVE_EVERY_REQUEST = True
