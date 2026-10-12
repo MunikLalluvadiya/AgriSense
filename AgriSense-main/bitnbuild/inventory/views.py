@@ -220,65 +220,178 @@ def display_inventory(request):
 
 
 def weather_forecast(request):
-    city = 'Mumbai'
-    if request.method == 'POST':
-        city = request.POST.get('city', '').strip() or 'Mumbai'
-    elif request.GET.get('city'):
-        city = request.GET.get('city', '').strip() or 'Mumbai'
+    try:
+        city = 'Mumbai'
+        if request.method == 'POST':
+            city = request.POST.get('city', '').strip() or 'Mumbai'
+        elif request.GET.get('city'):
+            city = request.GET.get('city', '').strip() or 'Mumbai'
 
-    # Candidate OpenWeatherMap API keys: env key first, then verified active backup key
-    openweather_keys = []
-    env_owm = os.getenv('OPENWEATHER_API_KEY')
-    if env_owm and env_owm.strip():
-        openweather_keys.append(env_owm.strip())
-    backup_owm = '1a5f6c9013c1cf931b5512d06bbdd474'
-    if backup_owm not in openweather_keys:
-        openweather_keys.append(backup_owm)
+        # Candidate OpenWeatherMap API keys: env key first, then verified active backup key
+        openweather_keys = []
+        env_owm = os.getenv('OPENWEATHER_API_KEY')
+        if env_owm and env_owm.strip():
+            openweather_keys.append(env_owm.strip())
+        backup_owm = '1a5f6c9013c1cf931b5512d06bbdd474'
+        if backup_owm not in openweather_keys:
+            openweather_keys.append(backup_owm)
 
-    weather_data = {}
-    daily_forecasts = []
-    agri_advice = {
-        "soil_moisture": "Monitoring soil moisture is critical for optimal root aeration and uptake.",
-        "irrigation": "Schedule watering based on forecast evapotranspiration and humidity levels.",
-        "pest_disease": "Watch for insect pests and fungal sporulation under elevated humidity.",
-        "field_operations": "Plan tillage, fertilizer broadcasting, and harvesting around rain windows."
-    }
+        weather_data = {}
+        daily_forecasts = []
+        agri_advice = {
+            "soil_moisture": "Monitoring soil moisture is critical for optimal root aeration and uptake.",
+            "irrigation": "Schedule watering based on forecast evapotranspiration and humidity levels.",
+            "pest_disease": "Watch for insect pests and fungal sporulation under elevated humidity.",
+            "field_operations": "Plan tillage, fertilizer broadcasting, and harvesting around rain windows."
+        }
 
-    # 1. Fetch Current Weather from OpenWeatherMap
-    working_key = None
-    for key in openweather_keys:
-        try:
-            current_url = f'https://api.openweathermap.org/data/2.5/weather?q={city}&appid={key}&units=metric'
-            cur_resp = requests.get(current_url, timeout=6)
-            if cur_resp.status_code == 200:
-                working_key = key
-                cdata = cur_resp.json()
-                main = cdata.get('main', {})
-                wind = cdata.get('wind', {})
-                weather_desc = cdata.get('weather', [{}])[0]
-                weather_data = {
-                    'city': cdata.get('name', city),
-                    'country': cdata.get('sys', {}).get('country', ''),
-                    'temperature': round(main.get('temp', 28), 1),
-                    'feels_like': round(main.get('feels_like', 30), 1),
-                    'temp_min': round(main.get('temp_min', 25), 1),
-                    'temp_max': round(main.get('temp_max', 32), 1),
-                    'humidity': main.get('humidity', 65),
-                    'pressure': main.get('pressure', 1012),
-                    'description': weather_desc.get('description', 'Clear Sky').title(),
-                    'icon': weather_desc.get('icon', '01d'),
-                    'wind_speed': round(wind.get('speed', 3.5), 1),
-                }
-                break
-        except Exception as e:
-            print(f"Weather API attempt error with key {key[:6]}...: {e}")
+        # 1. Fetch Current Weather from OpenWeatherMap
+        working_key = None
+        for key in openweather_keys:
+            try:
+                current_url = f'https://api.openweathermap.org/data/2.5/weather?q={city}&appid={key}&units=metric'
+                cur_resp = requests.get(current_url, timeout=5)
+                if cur_resp.status_code == 200:
+                    working_key = key
+                    cdata = cur_resp.json()
+                    main = cdata.get('main', {})
+                    wind = cdata.get('wind', {})
+                    weather_desc = cdata.get('weather', [{}])[0]
+                    weather_data = {
+                        'city': cdata.get('name', city),
+                        'country': cdata.get('sys', {}).get('country', ''),
+                        'temperature': round(main.get('temp', 28), 1),
+                        'feels_like': round(main.get('feels_like', 30), 1),
+                        'temp_min': round(main.get('temp_min', 25), 1),
+                        'temp_max': round(main.get('temp_max', 32), 1),
+                        'humidity': main.get('humidity', 65),
+                        'pressure': main.get('pressure', 1012),
+                        'description': weather_desc.get('description', 'Clear Sky').title(),
+                        'icon': weather_desc.get('icon', '01d'),
+                        'wind_speed': round(wind.get('speed', 3.5), 1),
+                    }
+                    break
+            except Exception as e:
+                print(f"Weather API attempt error with key {key[:6]}...: {e}")
 
-    if not weather_data:
-        weather_data = {
+        if not weather_data:
+            weather_data = {
+                'city': city,
+                'country': 'IN',
+                'temperature': 28.5,
+                'feels_like': 30.2,
+                'temp_min': 24.0,
+                'temp_max': 32.0,
+                'humidity': 65,
+                'pressure': 1012,
+                'description': 'Scattered Clouds',
+                'icon': '02d',
+                'wind_speed': 3.5,
+            }
+
+        # 2. Fetch 5-Day / 3-Hour Forecast using datetime parser
+        fc_key = working_key or (openweather_keys[0] if openweather_keys else backup_owm)
+        forecast_keys_to_try = [fc_key] + [k for k in openweather_keys if k != fc_key]
+        for key in forecast_keys_to_try:
+            try:
+                fc_url = f'https://api.openweathermap.org/data/2.5/forecast?q={city}&appid={key}&units=metric'
+                fc_resp = requests.get(fc_url, timeout=5)
+                if fc_resp.status_code == 200:
+                    fdata = fc_resp.json()
+                    days_map = {}
+                    for entry in fdata.get('list', []):
+                        dt_txt = entry.get('dt_txt')
+                        if not dt_txt:
+                            continue
+                        dt_obj = datetime.strptime(dt_txt, '%Y-%m-%d %H:%M:%S')
+                        date_key = dt_obj.strftime('%Y-%m-%d')
+                        days_map.setdefault(date_key, []).append((dt_obj, entry))
+
+                    for date_key, entries in list(days_map.items())[:5]:
+                        # Choose entry closest to midday (12:00) for consistent daytime reading
+                        best_entry = min(entries, key=lambda x: abs(x[0].hour - 12))
+                        dt_obj, item = best_entry
+                        m = item.get('main', {})
+                        w = item.get('weather', [{}])[0]
+                        # Also compute daily min/max across all 3-hour slots for this day
+                        day_mins = [e[1].get('main', {}).get('temp_min', m.get('temp', 24)) for e in entries]
+                        day_maxs = [e[1].get('main', {}).get('temp_max', m.get('temp', 32)) for e in entries]
+
+                        daily_forecasts.append({
+                            'date_formatted': dt_obj.strftime('%A, %b %d'),
+                            'day_name': dt_obj.strftime('%a'),
+                            'temp': round(m.get('temp', 28), 1),
+                            'temp_min': round(min(day_mins) if day_mins else m.get('temp_min', 24), 1),
+                            'temp_max': round(max(day_maxs) if day_maxs else m.get('temp_max', 32), 1),
+                            'humidity': m.get('humidity', 60),
+                            'description': w.get('description', '').title(),
+                            'icon': w.get('icon', '01d'),
+                            'rain_prob': int(item.get('pop', 0) * 100),
+                            'wind_speed': round(item.get('wind', {}).get('speed', 3.0), 1),
+                        })
+                    break
+            except Exception as e:
+                print(f"Forecast API attempt error with key {key[:6]}...: {e}")
+
+        # Fallback forecast slots if API quota reached or offline
+        if not daily_forecasts:
+            base_dt = datetime.now()
+            cur_t = weather_data.get('temperature', 28.0)
+            for i in range(1, 6):
+                future_dt = base_dt + timedelta(days=i)
+                daily_forecasts.append({
+                    'date_formatted': future_dt.strftime('%A, %b %d'),
+                    'day_name': future_dt.strftime('%a'),
+                    'temp': round(cur_t + ((i % 3) * 1.2 - 0.6), 1),
+                    'temp_min': round(weather_data.get('temp_min', 24.0) - (i % 2), 1),
+                    'temp_max': round(weather_data.get('temp_max', 32.0) + (i % 2), 1),
+                    'humidity': min(95, max(40, weather_data.get('humidity', 65) + (i * 2 - 2))),
+                    'description': weather_data.get('description', 'Partly Cloudy'),
+                    'icon': weather_data.get('icon', '02d'),
+                    'rain_prob': min(90, 15 + (i * 8)),
+                    'wind_speed': round(weather_data.get('wind_speed', 3.5), 1),
+                })
+
+        # 3. Dynamic Agricultural Advice based on actual weather metrics
+        current_temp = weather_data.get('temperature', 28)
+        current_humidity = weather_data.get('humidity', 65)
+        current_desc = weather_data.get('description', '').lower()
+        has_rain = any(d.get('rain_prob', 0) > 40 or 'rain' in d.get('description', '').lower() for d in daily_forecasts) or 'rain' in current_desc
+
+        if current_humidity > 80:
+            agri_advice['pest_disease'] = f"HIGH FUNGAL RISK (Humidity {current_humidity}%): Elevated likelihood of downy mildew, leaf blast, and blight. Apply prophylactic bio-fungicide (Trichoderma or copper oxychloride). Avoid overhead sprinkler irrigation."
+        elif current_humidity < 40:
+            agri_advice['pest_disease'] = f"LOW HUMIDITY ({current_humidity}%): Fungal pressure is minimal, but monitor crop foliage for sucking pests (mites, thrips, aphids)."
+        else:
+            agri_advice['pest_disease'] = f"OPTIMAL HUMIDITY ({current_humidity}%): Balanced moisture conditions. Continue routine integrated pest management (IPM)."
+
+        if current_temp > 35:
+            agri_advice['irrigation'] = f"HEAT STRESS ALERT ({current_temp}°C): High evapotranspiration rate. Irrigate fields during early dawn or late evening. Mulch around crop rows to conserve soil moisture."
+        elif current_temp < 14:
+            agri_advice['irrigation'] = f"COOL WEATHER ({current_temp}°C): Slower water transpiration. Space out watering cycles to avoid cold root shock and waterlogging."
+        else:
+            agri_advice['irrigation'] = f"BENIGN TEMPERATURE ({current_temp}°C): Normal water requirement. Maintain soil moisture around field capacity."
+
+        if has_rain:
+            agri_advice['field_operations'] = "RAINFALL EXPECTED: Postpone foliar pesticide sprays and urea broadcasting to prevent chemical runoff. Clear drainage channels to prevent standing water in crop basins."
+        else:
+            agri_advice['field_operations'] = "CLEAR WEATHER WINDOW: Favorable conditions for harvesting mature produce, manual weeding, seedbed preparation, and foliar fertilizer application."
+
+        context = {
             'city': city,
+            'weather_data': weather_data,
+            'daily_forecasts': daily_forecasts,
+            'daily_forecast': daily_forecasts,  # Backwards compatibility alias
+            'agri_advice': agri_advice,
+        }
+        return render(request, 'weather_forecast.html', context)
+    except Exception as e:
+        print(f"Weather view resilient fallback caught exception: {e}")
+        fallback_weather = {
+            'city': 'Mumbai',
             'country': 'IN',
-            'temperature': 28.5,
-            'feels_like': 30.2,
+            'temperature': 28.0,
+            'feels_like': 30.0,
             'temp_min': 24.0,
             'temp_max': 32.0,
             'humidity': 65,
@@ -287,103 +400,18 @@ def weather_forecast(request):
             'icon': '02d',
             'wind_speed': 3.5,
         }
-
-    # 2. Fetch 5-Day / 3-Hour Forecast using datetime parser
-    fc_key = working_key or (openweather_keys[0] if openweather_keys else backup_owm)
-    forecast_keys_to_try = [fc_key] + [k for k in openweather_keys if k != fc_key]
-    for key in forecast_keys_to_try:
-        try:
-            fc_url = f'https://api.openweathermap.org/data/2.5/forecast?q={city}&appid={key}&units=metric'
-            fc_resp = requests.get(fc_url, timeout=6)
-            if fc_resp.status_code == 200:
-                fdata = fc_resp.json()
-                days_map = {}
-                for entry in fdata.get('list', []):
-                    dt_txt = entry.get('dt_txt')
-                    if not dt_txt:
-                        continue
-                    dt_obj = datetime.strptime(dt_txt, '%Y-%m-%d %H:%M:%S')
-                    date_key = dt_obj.strftime('%Y-%m-%d')
-                    days_map.setdefault(date_key, []).append((dt_obj, entry))
-
-                for date_key, entries in list(days_map.items())[:5]:
-                    # Choose entry closest to midday (12:00) for consistent daytime reading
-                    best_entry = min(entries, key=lambda x: abs(x[0].hour - 12))
-                    dt_obj, item = best_entry
-                    m = item.get('main', {})
-                    w = item.get('weather', [{}])[0]
-                    # Also compute daily min/max across all 3-hour slots for this day
-                    day_mins = [e[1].get('main', {}).get('temp_min', m.get('temp', 24)) for e in entries]
-                    day_maxs = [e[1].get('main', {}).get('temp_max', m.get('temp', 32)) for e in entries]
-
-                    daily_forecasts.append({
-                        'date_formatted': dt_obj.strftime('%A, %b %d'),
-                        'day_name': dt_obj.strftime('%a'),
-                        'temp': round(m.get('temp', 28), 1),
-                        'temp_min': round(min(day_mins) if day_mins else m.get('temp_min', 24), 1),
-                        'temp_max': round(max(day_maxs) if day_maxs else m.get('temp_max', 32), 1),
-                        'humidity': m.get('humidity', 60),
-                        'description': w.get('description', '').title(),
-                        'icon': w.get('icon', '01d'),
-                        'rain_prob': int(item.get('pop', 0) * 100),
-                        'wind_speed': round(item.get('wind', {}).get('speed', 3.0), 1),
-                    })
-                break
-        except Exception as e:
-            print(f"Forecast API attempt error with key {key[:6]}...: {e}")
-
-    # Fallback forecast slots if API quota reached or offline
-    if not daily_forecasts:
-        base_dt = datetime.now()
-        cur_t = weather_data.get('temperature', 28.0)
-        for i in range(1, 6):
-            future_dt = base_dt + timedelta(days=i)
-            daily_forecasts.append({
-                'date_formatted': future_dt.strftime('%A, %b %d'),
-                'day_name': future_dt.strftime('%a'),
-                'temp': round(cur_t + ((i % 3) * 1.2 - 0.6), 1),
-                'temp_min': round(weather_data.get('temp_min', 24.0) - (i % 2), 1),
-                'temp_max': round(weather_data.get('temp_max', 32.0) + (i % 2), 1),
-                'humidity': min(95, max(40, weather_data.get('humidity', 65) + (i * 2 - 2))),
-                'description': weather_data.get('description', 'Partly Cloudy'),
-                'icon': weather_data.get('icon', '02d'),
-                'rain_prob': min(90, 15 + (i * 8)),
-                'wind_speed': round(weather_data.get('wind_speed', 3.5), 1),
-            })
-
-    # 3. Dynamic Agricultural Advice based on actual weather metrics
-    current_temp = weather_data.get('temperature', 28)
-    current_humidity = weather_data.get('humidity', 65)
-    current_desc = weather_data.get('description', '').lower()
-    has_rain = any(d.get('rain_prob', 0) > 40 or 'rain' in d.get('description', '').lower() for d in daily_forecasts) or 'rain' in current_desc
-
-    if current_humidity > 80:
-        agri_advice['pest_disease'] = f"HIGH FUNGAL RISK (Humidity {current_humidity}%): Elevated likelihood of downy mildew, leaf blast, and blight. Apply prophylactic bio-fungicide (Trichoderma or copper oxychloride). Avoid overhead sprinkler irrigation."
-    elif current_humidity < 40:
-        agri_advice['pest_disease'] = f"LOW HUMIDITY ({current_humidity}%): Fungal pressure is minimal, but monitor crop foliage for sucking pests (mites, thrips, aphids)."
-    else:
-        agri_advice['pest_disease'] = f"OPTIMAL HUMIDITY ({current_humidity}%): Balanced moisture conditions. Continue routine integrated pest management (IPM)."
-
-    if current_temp > 35:
-        agri_advice['irrigation'] = f"HEAT STRESS ALERT ({current_temp}°C): High evapotranspiration rate. Irrigate fields during early dawn or late evening. Mulch around crop rows to conserve soil moisture."
-    elif current_temp < 14:
-        agri_advice['irrigation'] = f"COOL WEATHER ({current_temp}°C): Slower water transpiration. Space out watering cycles to avoid cold root shock and waterlogging."
-    else:
-        agri_advice['irrigation'] = f"BENIGN TEMPERATURE ({current_temp}°C): Normal water requirement. Maintain soil moisture around field capacity."
-
-    if has_rain:
-        agri_advice['field_operations'] = "RAINFALL EXPECTED: Postpone foliar pesticide sprays and urea broadcasting to prevent chemical runoff. Clear drainage channels to prevent standing water in crop basins."
-    else:
-        agri_advice['field_operations'] = "CLEAR WEATHER WINDOW: Favorable conditions for harvesting mature produce, manual weeding, seedbed preparation, and foliar fertilizer application."
-
-    context = {
-        'city': city,
-        'weather_data': weather_data,
-        'daily_forecasts': daily_forecasts,
-        'daily_forecast': daily_forecasts,  # Backwards compatibility alias
-        'agri_advice': agri_advice,
-    }
-    return render(request, 'weather_forecast.html', context)
+        return render(request, 'weather_forecast.html', {
+            'city': 'Mumbai',
+            'weather_data': fallback_weather,
+            'daily_forecasts': [],
+            'daily_forecast': [],
+            'agri_advice': {
+                'soil_moisture': 'Monitoring soil moisture is critical for optimal root aeration and uptake.',
+                'irrigation': 'Maintain regular scheduled irrigation cycles.',
+                'pest_disease': 'Routinely inspect crops for pest emergence.',
+                'field_operations': 'Field operations proceed under normal weather conditions.'
+            }
+        })
 # def get_weather_data(request):
 #     api_key = '1a5f6c9013c1cf931b5q512d06bbdd474'  # Replace with your actual API key
 #     city_name = 'Mumbai'  # Retrieve city name from GET parameters

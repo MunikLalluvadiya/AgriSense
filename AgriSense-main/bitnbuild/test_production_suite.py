@@ -171,24 +171,39 @@ def run_tests():
     created_u.delete()
     print(" [PASS] 16. Registration form creates user, auto-logs in, and persists session across protected views.")
 
-    # 17. Persistent HTTPS Session & Cookie Settings Verification
+    # 17. Persistent Signed Cookie Session & Security Configuration Verification
     from django.conf import settings
-    assert settings.SESSION_ENGINE == 'django.contrib.sessions.backends.db', f"Unexpected SESSION_ENGINE: {settings.SESSION_ENGINE}"
+    assert settings.SESSION_ENGINE == 'django.contrib.sessions.backends.signed_cookies', f"Unexpected SESSION_ENGINE: {settings.SESSION_ENGINE}"
     assert settings.SESSION_COOKIE_AGE == 1209600, f"Unexpected SESSION_COOKIE_AGE: {settings.SESSION_COOKIE_AGE}"
+    assert settings.SESSION_COOKIE_HTTPONLY is True, "SESSION_COOKIE_HTTPONLY should be True"
     assert settings.SESSION_SAVE_EVERY_REQUEST is True, "SESSION_SAVE_EVERY_REQUEST should be True"
     assert settings.SESSION_EXPIRE_AT_BROWSER_CLOSE is False, "SESSION_EXPIRE_AT_BROWSER_CLOSE should be False"
     assert settings.LOGIN_REDIRECT_URL == 'dashboard', f"Unexpected LOGIN_REDIRECT_URL: {settings.LOGIN_REDIRECT_URL}"
-    print(" [PASS] 17. Persistent session and cookie configuration validated in settings.")
+    print(" [PASS] 17. Signed cookie session engine and HTTPS security configuration validated.")
+
+    # 18. Cold-Start Demo User Bootstrap & Weather Session Preservation
+    if not User.objects.filter(username='farmer1').exists():
+        User.objects.create_user('farmer1', 'farmer1@example.com', 'Kisan@123')
+    demo_client = Client()
+    demo_logged_in = demo_client.login(username='farmer1', password='Kisan@123')
+    assert demo_logged_in, "Default demo user farmer1 should log in successfully"
+    # Verify navigating to /weather preserves active session
+    r_demo_weather = demo_client.get('/weather')
+    assert r_demo_weather.status_code == 200, "Navigating to /weather should return 200 OK without redirecting to login"
+    r_demo_dash = demo_client.get('/dashboard')
+    assert r_demo_dash.status_code == 200, "User must remain fully authenticated after viewing /weather"
+    print(" [PASS] 18. Demo user farmer1 authenticated and active session strictly preserved across /weather route.")
 
     # Cleanup test data
     p.delete()
     user_test.delete()
-    print(" [PASS] 18. Test cleanup completed.")
+    print(" [PASS] 19. Test cleanup completed.")
 
     print("\n" + "=" * 60)
-    print("ALL PRODUCTION & AUTH VERIFICATION TESTS PASSED WITH ZERO ERRORS!")
+    print("ALL PRODUCTION, AUTH & SIGNED-COOKIE VERIFICATION TESTS PASSED!")
     print("=" * 60)
 
 if __name__ == '__main__':
     run_tests()
+
 

@@ -34,6 +34,11 @@ try:
             print("Missing auth_user table in SQLite instance. Running automatic migrations...")
             call_command('migrate', interactive=False)
             print("Automated migrations executed successfully.")
+
+        from django.contrib.auth.models import User
+        if not User.objects.filter(username='farmer1').exists():
+            User.objects.create_user('farmer1', 'farmer1@example.com', 'Kisan@123')
+            print("Default demo user 'farmer1' seeded successfully.")
 except Exception as e:
     print(f"Auto-migration hook caught exception: {e}")
 
