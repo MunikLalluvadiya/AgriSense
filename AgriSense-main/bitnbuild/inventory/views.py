@@ -34,6 +34,7 @@ def register_view(request):
             try:
                 user = form.save()
                 login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                request.session.save()
                 messages.success(request, f"Welcome to AgriSense, {user.username}! Your farm management workspace is ready.")
                 return redirect('dashboard')
             except Exception as e:
@@ -42,8 +43,8 @@ def register_view(request):
         else:
             # Fallback for direct username & password submission
             username = request.POST.get('username', '').strip()
-            password = request.POST.get('password', '').strip()
-            password_confirm = request.POST.get('password2', request.POST.get('password_confirm', '')).strip()
+            password = (request.POST.get('password') or request.POST.get('password1') or '').strip()
+            password_confirm = (request.POST.get('password2') or request.POST.get('password_confirm') or '').strip()
 
             if username and password:
                 if password_confirm and password != password_confirm:
@@ -56,10 +57,9 @@ def register_view(request):
                     return render(request, 'pages/register.html', {'form': form, 'username': username})
 
                 try:
-                    user = User.objects.create_user(username=username, email=request.POST.get('email', ''))
-                    user.set_password(password)
-                    user.save()
+                    user = User.objects.create_user(username=username, email=request.POST.get('email', ''), password=password)
                     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                    request.session.save()
                     messages.success(request, f"Welcome to AgriSense, {user.username}! Your farm management workspace is ready.")
                     return redirect('dashboard')
                 except Exception as e:
@@ -88,6 +88,7 @@ def ulogin(request):
             if user is not None:
                 if user.is_active:
                     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                    request.session.save()
                     messages.success(request, f"Welcome back, {user.username}!")
                     next_url = request.GET.get('next') or request.POST.get('next')
                     if next_url and next_url.startswith('/') and not next_url.startswith('//'):
@@ -112,7 +113,7 @@ def logout_view(request):
     return redirect('login')
 
 
-@login_required
+@login_required(login_url='login')
 def dashboard(request):
     user_products = Product.objects.filter(user=request.user)
     today = timezone.now().date()
@@ -158,7 +159,7 @@ def dashboard(request):
     return render(request, 'pages/dashboard.html', context)
 
 
-@login_required
+@login_required(login_url='login')
 def add_inventory(request):
     if request.method == 'POST':
         form = ProductForm(request.POST, request.FILES)
@@ -174,7 +175,7 @@ def add_inventory(request):
     return render(request, 'inventory/add_inventory.html', {'form': form, 'categories': categories})
 
 
-@login_required
+@login_required(login_url='login')
 def display_inventory(request):
     user_products = Product.objects.filter(user=request.user).select_related('category')
     today = timezone.now().date()
@@ -451,7 +452,7 @@ def weather_forecast(request):
 #     else:
 #         return JsonResponse({"error": "City parameter missing"}, status=400)
 
-@login_required
+@login_required(login_url='login')
 def generate_pdf(request):
     # Get all products belonging to the logged-in farmer
     products = Product.objects.filter(user=request.user)
@@ -848,7 +849,7 @@ def user_input(user_question, context_text="", user=None):
     return fallback_inventory_answer(user_question, combined_context, user=user)
 
 
-@login_required
+@login_required(login_url='login')
 def gemini(request):
     has_cached_doc = bool(request.session.get('pdf_text'))
     cached_filename = request.session.get('pdf_filename', '')

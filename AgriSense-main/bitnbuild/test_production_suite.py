@@ -152,30 +152,43 @@ def run_tests():
     assert "Invalid username or password" in r_bad_login.content.decode('utf-8')
     print(" [PASS] 15. Sign-in cleanly rejects invalid credentials without 500 exception.")
 
-    # 16. Registration Direct Form Handling & Auto-Login
+    # 16. Registration Direct Form Handling, Auto-Login & Session Persistence across protected views
     test_new_user = "farmer_auto_reg"
     test_new_pass = "AutoRegPass2026!"
     User.objects.filter(username=test_new_user).delete()
     reg_client = Client()
     r_reg = reg_client.post('/register', {'username': test_new_user, 'password': test_new_pass, 'password2': test_new_pass}, follow=True)
     assert r_reg.status_code == 200
+    assert ('/dashboard', 302) in r_reg.redirect_chain or ('/dashboard/', 302) in r_reg.redirect_chain, "Registration should redirect directly to dashboard"
     assert User.objects.filter(username=test_new_user).exists(), "User should be created in database"
     created_u = User.objects.get(username=test_new_user)
     assert created_u.check_password(test_new_pass), "Password must be correctly hashed with set_password"
-    # Verify auto-logged in by checking dashboard access
-    r_reg_dash = reg_client.get('/dashboard')
-    assert r_reg_dash.status_code == 200, "New user should be auto-logged in to dashboard"
+    
+    # Verify auto-logged in by checking dashboard and protected views access
+    for prot_url in ['/dashboard', '/display_inventory', '/chat_with_ai', '/gemini']:
+        r_prot = reg_client.get(prot_url)
+        assert r_prot.status_code == 200, f"Auto-logged in user should access {prot_url} with 200 OK, got {r_prot.status_code}"
     created_u.delete()
-    print(" [PASS] 16. Registration form creates hashed user, saves safely, and auto-logs in to dashboard.")
+    print(" [PASS] 16. Registration form creates user, auto-logs in, and persists session across protected views.")
+
+    # 17. Persistent HTTPS Session & Cookie Settings Verification
+    from django.conf import settings
+    assert settings.SESSION_ENGINE == 'django.contrib.sessions.backends.db', f"Unexpected SESSION_ENGINE: {settings.SESSION_ENGINE}"
+    assert settings.SESSION_COOKIE_AGE == 1209600, f"Unexpected SESSION_COOKIE_AGE: {settings.SESSION_COOKIE_AGE}"
+    assert settings.SESSION_SAVE_EVERY_REQUEST is True, "SESSION_SAVE_EVERY_REQUEST should be True"
+    assert settings.SESSION_EXPIRE_AT_BROWSER_CLOSE is False, "SESSION_EXPIRE_AT_BROWSER_CLOSE should be False"
+    assert settings.LOGIN_REDIRECT_URL == 'dashboard', f"Unexpected LOGIN_REDIRECT_URL: {settings.LOGIN_REDIRECT_URL}"
+    print(" [PASS] 17. Persistent session and cookie configuration validated in settings.")
 
     # Cleanup test data
     p.delete()
     user_test.delete()
-    print(" [PASS] 17. Test cleanup completed.")
+    print(" [PASS] 18. Test cleanup completed.")
 
     print("\n" + "=" * 60)
-    print("ALL 17 PRODUCTION & AUTH VERIFICATION TESTS PASSED WITH ZERO ERRORS!")
+    print("ALL PRODUCTION & AUTH VERIFICATION TESTS PASSED WITH ZERO ERRORS!")
     print("=" * 60)
 
 if __name__ == '__main__':
     run_tests()
+

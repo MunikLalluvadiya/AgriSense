@@ -9,7 +9,7 @@ load_dotenv()
 
 r = dict()
 
-@login_required
+@login_required(login_url='login')
 def chat_with_ai(request):
     global r
     response = ""
@@ -202,7 +202,7 @@ def extract_resources(response_text, cropType="", landArea=""):
     return resources_dict
 
 
-@login_required
+@login_required(login_url='login')
 def order(request):
     global r
     resources = request.session.get('resources') or r
